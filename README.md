@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Match Mode
 
-## Getting Started
+Put your phone down, watch the match, and earn real football rewards.
 
-First, run the development server:
+A hackathon demo: fans start Match Mode at kick-off, every minute the phone stays untouched earns points, stadium and home fans share one ranking, and points unlock shirts, balls and tickets. At full time the fan picks a favourite moment; Claude turns those into a personal Wrapped.
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. For a room of people, everyone joins the same Wi-Fi and opens the address the dev server prints as "Network" (for example `http://192.168.1.20:3000`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Logging in
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+A fan logs in with an email address and nothing else. A new email asks for a name and a team; a known email goes straight in. There is no password and no email is sent: this is a hackathon demo, and anyone who types your email becomes you.
 
-## Learn More
+## Playing together
 
-To learn more about Next.js, take a look at the following resources:
+1. Everyone logs in and opens the same match.
+2. Each fan picks stadium or home and presses "I'm in". The lobby shows who is ready.
+3. One person presses Kick off. Every fan in the lobby goes into Match Mode by itself; hands off from the first whistle.
+4. A click or a key during play is a pick-up and costs points. At the default speed a half takes 15 seconds (`lib/demo.ts` holds the speeds).
+5. At full time each fan picks a favourite moment, then opens Ranking, Rewards and Wrapped.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+While a match is being played only the fan who kicked it off can restart or reset it. Everyone on the ranking is a real fan who logged in.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## AI Wrapped
 
-## Deploy on Vercel
+Wrapped always shows a story built from the fan's match data (`lib/wrapped-default.ts`). Claude can rewrite it (`lib/wrapped.ts`); that needs credentials: create `.env.local` with
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+ANTHROPIC_API_KEY=...
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+and restart the dev server. Everything else works without it.
+
+## What is real and what is not
+
+- Real: the matches, their goals and minutes, and the clips, which are slices of official highlights played through YouTube's embedded player. Every fan, every point and the whole ranking. Reward codes are created and stored.
+- Demo shortcuts: kick-off is a button that replays a past match on a fast clock, login has no password, and no shop is connected to the reward codes.
+- Web limits: a web page can see clicks, keys and the tab being reopened, but not which other apps are open. A native app integration would close that gap.
+
+## Where things live
+
+- `lib/engine.ts`: match clock and scoring rules
+- `lib/match-data.ts`: matches, events and clip timestamps
+- `lib/service.ts`: sessions, leaderboards, match state
+- `lib/rewards.ts`: reward tiers and thresholds
+- `components/MatchScreen.tsx`: the Match Mode screen and pick-up detection
+- `.data/matchmode-v2.db`: local SQLite database (stop the server and delete it to start clean)

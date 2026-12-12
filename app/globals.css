@@ -1,26 +1,262 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  Match Mode design tokens. Flat colour only: no gradients, no glows, no decorative backgrounds.
 
+  Surfaces step up from the page: ink (page) < pitch (card) < turf (inset) < rise (hover/raised).
+  Blue is the brand and the one primary thing per view:
+    - `brand` for fills (buttons, bars, the focus track), always with white text on top.
+    - `brand-soft` for blue text and thin lines on dark surfaces (it has the contrast `brand` lacks).
+  Gold is for podiums and prizes. Flare is for penalties only.
+*/
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: #06080d;
+  --color-pitch: #0c1018;
+  --color-turf: #131826;
+  --color-rise: #1b2234;
+  --color-edge: #262f45;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-chalk: #f3f5f9;
+  --color-mute: #9ba5b9;
+  --color-dim: #68728a;
+  --color-brand: #2f6bff;
+  --color-brand-deep: #1f55e0;
+  --color-brand-soft: #86a8ff;
+  --color-flare: #ff6a4d;
+  --color-gold: #ffc845;
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-card: 1.25rem;
+  --radius-inset: 0.875rem;
+
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: #06080d;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: #f3f5f9;
+  background: #06080d;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: rgb(47 107 255 / 0.45);
+}
+
+:focus-visible {
+  outline: 2px solid #86a8ff;
+  outline-offset: 2px;
+}
+
+button,
+a,
+[role="button"],
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+[role="button"],
+[role="tab"],
+[role="radio"] {
+  cursor: pointer;
+}
+
+/* In the components layer so Tailwind utilities on the same element win (for example `card border-brand`). */
+@layer components {
+  /* Small all-caps label above a heading or a number. */
+  .eyebrow {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9ba5b9;
+  }
+
+  /* Headings and every numeral that matters. */
+  .display {
+    font-family: var(--font-barlow), system-ui, sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: 0.95;
+    letter-spacing: 0.005em;
+  }
+
+  /* Numbers that change must not shift the layout. */
+  .num {
+    font-family: var(--font-barlow), system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* The standard surface: one flat colour and a hairline. */
+  .card {
+    border-radius: 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: #0c1018;
+  }
+
+  .card-interactive {
+    transition:
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .card-interactive:hover {
+    border-color: rgb(255 255 255 / 0.2);
+    background: #131826;
+  }
+
+  .card-interactive:active {
+    transform: scale(0.995);
+  }
+
+  /* Loading placeholder: same size as the content it stands in for, so nothing jumps. */
+  .skeleton {
+    border-radius: 0.5rem;
+    background: #131826;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------- */
+/* Only transform and opacity animate. Durations stay under 400ms. */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Entrance. Stagger siblings with style={{ animationDelay: `${i * 40}ms` }}. */
+.rise {
+  animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fade {
+  animation: fade 0.3s ease-out both;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* For a moment that deserves it: a goal, a reward unlocking. */
+.pop {
+  animation: pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+.breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.shake {
+  animation: shake 0.4s ease-out both;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .fade,
+  .pop,
+  .breathe,
+  .shake,
+  .skeleton {
+    animation: none;
+  }
+
+  .card-interactive,
+  .card-interactive:active {
+    transition: none;
+    transform: none;
+  }
 }
