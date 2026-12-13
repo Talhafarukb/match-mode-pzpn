@@ -49,7 +49,7 @@ npm install
 npm run demo
 ```
 
-`npm run demo` prepares the demo database and starts the app on every network interface. Open **http://localhost:3000** on the laptop.
+`npm run demo` prepares the demo database and starts the app, reachable from other devices on the same network. Open **http://localhost:3000** on the laptop.
 
 The terminal also prints a **Network** address, for example `http://192.168.1.20:3000`. That is the address for phones.
 

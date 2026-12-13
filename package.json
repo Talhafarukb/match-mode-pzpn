@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "demo": "node scripts/seed.mjs && next dev --hostname 0.0.0.0",
+    "demo": "node scripts/seed.mjs && next dev",
     "seed": "node scripts/seed.mjs",
     "build": "next build",
-    "start": "next start --hostname 0.0.0.0",
+    "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
