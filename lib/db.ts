@@ -1,11 +1,43 @@
-import { DatabaseSync } from "node:sqlite";
+import Database from "libsql";
 import fs from "node:fs";
 import path from "node:path";
 import { NICK_MAX, cleanNickname, nicknameHandle } from "./nickname";
 
-// One SQLite file under .data/. Kept on globalThis so dev hot-reloads reuse the handle.
-// v7 key: a dev server that was running before the latest migration opens the file again and runs it.
-const g = globalThis as unknown as { __matchModeDb7?: DatabaseSync };
+/*
+  The demo database, through libSQL (SQLite-compatible), with the same synchronous API everywhere.
+  - Locally: one file, .data/matchmode-v2.db.
+  - Hosted (Vercel): set TURSO_DATABASE_URL (libsql://…) and TURSO_AUTH_TOKEN, and every server instance
+    talks to the same Turso database, so the lobby, the clock and the ranking are shared.
+  The handle is kept on globalThis so dev hot-reloads (and warm serverless instances) reuse it.
+*/
+
+/** The part of the driver the app uses: run SQL, prepare a statement, get / all / run it. */
+export type DatabaseSync = {
+  exec(sql: string): unknown;
+  prepare(sql: string): {
+    get(...params: unknown[]): unknown;
+    all(...params: unknown[]): unknown[];
+    run(...params: unknown[]): { changes: number };
+  };
+};
+
+// v8 key: a dev server that was running before the latest change opens the database again.
+const g = globalThis as unknown as { __matchModeDb8?: DatabaseSync };
+
+/** Turso in production when configured; the local file otherwise. */
+export const isRemoteDb = () => !!process.env.TURSO_DATABASE_URL;
+
+function open(): DatabaseSync {
+  const url = process.env.TURSO_DATABASE_URL;
+  // authToken is read by the driver (index.js) but missing from its published types.
+  if (url) return new Database(url, { authToken: process.env.TURSO_AUTH_TOKEN } as ConstructorParameters<typeof Database>[1]) as unknown as DatabaseSync;
+  const dir = path.join(process.cwd(), ".data");
+  fs.mkdirSync(dir, { recursive: true });
+  // The file keeps its v2 name so existing fans, sessions and claims carry over.
+  const d = new Database(path.join(dir, "matchmode-v2.db")) as unknown as DatabaseSync;
+  d.exec("PRAGMA journal_mode = WAL");
+  return d;
+}
 
 const FANS_V3 = `
   id TEXT PRIMARY KEY,
@@ -17,14 +49,10 @@ const FANS_V3 = `
 `;
 
 export function db(): DatabaseSync {
-  if (!g.__matchModeDb7) {
-    const dir = path.join(process.cwd(), ".data");
-    fs.mkdirSync(dir, { recursive: true });
-    // The file keeps its v2 name so existing fans, sessions and claims carry over.
+  if (!g.__matchModeDb8) {
     // v2: runs have a host, and there is a pre-kick-off lobby. v3: fans log in by nickname; email is optional.
-    const d = new DatabaseSync(path.join(dir, "matchmode-v2.db"));
+    const d = open();
     d.exec(`
-      PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS fans (${FANS_V3});
       CREATE TABLE IF NOT EXISTS runs (
         match_id TEXT PRIMARY KEY,
@@ -64,9 +92,9 @@ export function db(): DatabaseSync {
     `);
     migrateFansToNicknames(d);
     migrateScoringV2(d);
-    g.__matchModeDb7 = d;
+    g.__matchModeDb8 = d;
   }
-  return g.__matchModeDb7;
+  return g.__matchModeDb8;
 }
 
 /**
@@ -116,7 +144,7 @@ function migrateFansToNicknames(d: DatabaseSync) {
   type Old = { id: string; email: string | null; name: string; team_id: string; created_at: number };
   const rows = d.prepare("SELECT id, email, name, team_id, created_at FROM fans ORDER BY created_at, id").all() as Old[];
   // A consistent copy of the whole database first, next to it in .data/, in case anything needs undoing.
-  if (rows.length > 0) {
+  if (rows.length > 0 && !isRemoteDb()) {
     const backup = path.join(process.cwd(), ".data", `matchmode-v2-before-nicknames-${Date.now()}.db`);
     d.exec(`VACUUM INTO '${backup.replace(/'/g, "''")}'`);
   }

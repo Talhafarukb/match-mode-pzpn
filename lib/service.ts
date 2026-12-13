@@ -164,6 +164,20 @@ export function startSecondHalf(matchId: string, fan: Fan): ControlResult {
   return { ok: true };
 }
 
+/** Demo: delete every fan and everything they did, and put every match back to "Ready to kick off". */
+export function wipeDemo(): { fans: number } {
+  const fans = (db().prepare("SELECT COUNT(*) AS n FROM fans").get() as { n: number }).n;
+  db().exec("BEGIN");
+  try {
+    for (const t of ["lobby", "sessions", "claims", "wrapped", "checkins", "demo_boost", "runs", "fans"]) db().exec(`DELETE FROM ${t}`);
+    db().exec("COMMIT");
+  } catch (e) {
+    db().exec("ROLLBACK");
+    throw e;
+  }
+  return { fans };
+}
+
 /** Presenter mode: every replay back to "Ready to kick off", whoever is playing it. Returns how many were reset. */
 export function resetAllMatches(): number {
   let n = 0;
