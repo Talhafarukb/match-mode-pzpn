@@ -125,7 +125,7 @@ export default function LeaderboardScreen() {
       )}
 
       <p className="max-w-2xl text-xs leading-relaxed text-dim">
-        Every fan on this ranking is a real person who logged in with their email. Matches are real Polish Cup finals replayed on a fast clock.
+        Every fan on this ranking is a real person who joined with a nickname. Matches are real games replayed on a fast clock.
       </p>
     </Shell>
   );
@@ -334,7 +334,7 @@ function ProjectorView({
             className="inline-flex h-11 select-none items-center gap-2.5 rounded-xl border border-line bg-turf px-5 font-display text-lg font-semibold uppercase tracking-wide text-chalk transition duration-150 ease-snap hover:border-white/20 hover:bg-rise active:scale-[0.98]"
           >
             Exit
-            <kbd className="rounded border border-line px-1.5 font-mono text-[11px] font-medium normal-case text-mute">Esc</kbd>
+            <kbd className="rounded border border-line px-1.5 font-mono text-[0.6875rem] font-medium normal-case text-mute">Esc</kbd>
           </button>
         </div>
       </header>
@@ -348,7 +348,7 @@ function ProjectorView({
               <div className="grid h-full place-items-center text-center">
                 <div>
                   <p className="display text-6xl">The table is empty</p>
-                  <p className="mt-4 text-2xl text-mute">Log in on your laptop and start Match Mode to appear here.</p>
+                  <p className="mt-4 text-2xl text-mute">Log in on your phone and start Match Mode to appear here.</p>
                 </div>
               </div>
             )}
@@ -386,7 +386,7 @@ function LiveTag({ small = false }: { small?: boolean }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand font-mono font-medium uppercase tracking-[0.12em] text-white ${
-        small ? "h-[18px] px-1.5 text-[9px]" : "h-6 px-2.5 text-[11px]"
+        small ? "h-[18px] px-1.5 text-[0.5625rem]" : "h-6 px-2.5 text-[0.6875rem]"
       }`}
     >
       <span className="breathe h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
@@ -471,7 +471,7 @@ function NobodyYet({ live, season, loggedIn }: { live: boolean; season: boolean;
     >
       <p>
         {live
-          ? "The match is on. Start Match Mode on your laptop and you appear here, with every point counting up as you play."
+          ? "The match is on. Start Match Mode on your phone and you appear here, with every point counting up as you play."
           : season
             ? "No fan has finished a match this season yet. Play one and the season table starts here."
             : "No fan started Match Mode for this match. Pick another match or the season table."}

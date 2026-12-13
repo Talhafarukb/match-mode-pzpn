@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePrefs } from "./prefs";
 
 function subscribeReducedMotion(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -8,12 +9,15 @@ function subscribeReducedMotion(cb: () => void) {
   return () => mq.removeEventListener("change", cb);
 }
 
+/** The device asks for reduced motion, or the fan turned on calm mode. */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(
+  const calm = usePrefs().calm;
+  const reduce = useSyncExternalStore(
     subscribeReducedMotion,
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     () => false,
   );
+  return reduce || calm;
 }
 
 /**

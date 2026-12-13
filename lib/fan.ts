@@ -4,7 +4,7 @@ import { getFan, type Fan } from "./service";
 const COOKIE = "mm_fan";
 
 /**
- * The fan behind this request. Logging in is an email address and nothing else, and the cookie
+ * The fan behind this request. Logging in is a nickname and nothing else, and the cookie
  * simply remembers which fan this browser is: fine for a hackathon demo, not for production.
  */
 export async function currentFan(): Promise<Fan | null> {

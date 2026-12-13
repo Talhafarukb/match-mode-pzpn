@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { BoardRow } from "@/lib/service";
 import { team } from "@/lib/teams";
 import { AnimatedNumber, useReducedMotion } from "./motion";
-import { TeamBadge, VenueTag, fmt } from "./ui";
+import { TeamBadge, VIEW_LABEL, VenueTag, fmt } from "./ui";
 
 type Venues = { stadium: { fans: number; average: number }; home: { fans: number; average: number } };
 
@@ -109,7 +109,7 @@ export function MoveMark({ move, size = 10 }: { move?: Move; size?: number }) {
 
 function YouTag({ className = "" }: { className?: string }) {
   return (
-    <span className={`shrink-0 rounded bg-brand px-1.5 py-px font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white ${className}`}>
+    <span className={`shrink-0 rounded bg-brand px-1.5 py-px font-mono text-[0.625rem] font-medium uppercase tracking-[0.1em] text-white ${className}`}>
       You
     </span>
   );
@@ -140,7 +140,7 @@ export function BoardList({ rows, dense = false, moves = NO_MOVES }: { rows: Boa
             <span className="truncate text-sm font-medium">{r.name}</span>
             {r.isMe ? (
               dense ? (
-                <span className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-brand-soft">You</span>
+                <span className="shrink-0 font-mono text-[0.625rem] font-medium uppercase tracking-[0.1em] text-brand-soft">You</span>
               ) : (
                 <YouTag />
               )
@@ -151,8 +151,8 @@ export function BoardList({ rows, dense = false, moves = NO_MOVES }: { rows: Boa
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${r.venue === "stadium" ? "bg-gold" : "bg-brand"}`}
               role="img"
-              aria-label={r.venue === "stadium" ? "Stadium" : "Home"}
-              title={r.venue === "stadium" ? "In the stadium" : "At home"}
+              aria-label={VIEW_LABEL[r.venue]}
+              title={VIEW_LABEL[r.venue]}
             />
           ) : (
             <VenueTag venue={r.venue} />
@@ -180,7 +180,7 @@ export function venueLead(venues: Venues): string {
 
 const BATTLE_LOOK = {
   compact: { number: "text-5xl", gap: "gap-3", vText: "text-2xl", vPad: "pt-6", barGap: "mt-4", barH: "h-2", count: "text-xs", lead: "text-sm" },
-  hero: { number: "text-[clamp(4.5rem,8vw,7.5rem)]", gap: "gap-8", vText: "text-4xl", vPad: "pt-10", barGap: "mt-8", barH: "h-3", count: "text-sm", lead: "text-lg" },
+  hero: { number: "text-[clamp(2.4rem,9vw,7.5rem)]", gap: "gap-4 sm:gap-8", vText: "text-4xl", vPad: "pt-10", barGap: "mt-8", barH: "h-3", count: "text-sm", lead: "text-lg" },
   projector: { number: "text-[clamp(3.5rem,7.5vh,5.5rem)]", gap: "gap-4", vText: "text-3xl", vPad: "pt-9", barGap: "mt-6", barH: "h-3", count: "text-base", lead: "text-xl" },
 };
 
@@ -217,7 +217,7 @@ export function VenueBattle({ venues, size = "compact" }: { venues: Venues; size
           </span>
         )}
         <p className={`mt-2 text-mute ${look.count}`}>
-          <span className="num text-chalk">{fmt(d.fans)}</span> {d.fans === 1 ? "fan" : "fans"} {v === "stadium" ? "in the stadium" : "at home"}
+          <span className="num text-chalk">{fmt(d.fans)}</span> {d.fans === 1 ? "fan" : "fans"} {v === "stadium" ? "in the stadium" : "watching elsewhere"}
         </p>
       </div>
     );
@@ -332,26 +332,29 @@ function TableRow({ r, i, move, pinned = false }: { r: BoardRow; i: number; move
       className={`rise border-t ${r.isMe ? "border-brand/30" : "border-line transition-colors duration-150 hover:bg-turf"} ${sticky}`}
       aria-current={r.isMe ? "true" : undefined}
     >
-      <td className={`${cell} h-14 pl-6 pr-3 ${r.isMe ? "shadow-[inset_3px_0_0_var(--color-brand)]" : ""}`}>
+      <td className={`${cell} h-14 pl-3 pr-2 sm:pl-6 sm:pr-3 ${r.isMe ? "shadow-[inset_3px_0_0_var(--color-brand)]" : ""}`}>
         <span className="flex items-center gap-2">
           <span className={`num w-7 text-right text-xl font-bold ${r.rank <= 3 ? "text-gold" : r.isMe ? "text-chalk" : "text-mute"}`}>{r.rank}</span>
           <MoveMark move={move} />
         </span>
       </td>
-      <td className={`${cell} px-3`}>
-        <div className="flex min-w-0 items-center gap-3">
-          <TeamBadge teamId={r.teamId} size={32} />
-          <span className="truncate font-medium">{r.name}</span>
+      <td className={`${cell} px-2 sm:px-3`}>
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          {/* On phones the badge gives its room to the nickname. */}
+          <span className="hidden shrink-0 sm:block">
+            <TeamBadge teamId={r.teamId} size={32} />
+          </span>
+          <span className="min-w-0 truncate font-bold">{r.name}</span>
           {r.isMe ? <YouTag /> : null}
         </div>
       </td>
-      <td className={`${cell} truncate px-3 text-sm text-mute`}>{team(r.teamId).name}</td>
-      <td className={`${cell} px-3`}>
+      <td className={`${cell} hidden truncate px-3 text-sm text-mute lg:table-cell`}>{team(r.teamId).name}</td>
+      <td className={`${cell} hidden px-3 md:table-cell`}>
         <VenueTag venue={r.venue} />
       </td>
-      <td className={`${cell} num px-3 text-right text-lg`}>{r.focusPct}%</td>
-      <td className={`${cell} num px-3 text-right text-lg ${r.pickups === 0 ? "text-dim" : ""}`}>{r.pickups}</td>
-      <td className={`${cell} pl-3 pr-6 text-right`}>
+      <td className={`${cell} num hidden px-3 text-right text-lg sm:table-cell`}>{r.focusPct}%</td>
+      <td className={`${cell} num px-2 text-right text-lg sm:px-3 ${r.pickups === 0 ? "text-dim" : ""}`}>{r.pickups}</td>
+      <td className={`${cell} pl-2 pr-3 text-right sm:pl-3 sm:pr-6`}>
         <AnimatedNumber value={r.points} className="text-2xl font-bold" />
       </td>
     </tr>
@@ -367,36 +370,37 @@ export function BoardTable({ rows, pinned, caption, moves = NO_MOVES }: { rows: 
   return (
     <table className="w-full table-fixed border-collapse">
       <caption className="sr-only">{caption}</caption>
+      {/* Narrower screens drop Club, then Venue, then Focus; Rank, Fan, Pauses and Points always show. */}
       <colgroup>
-        <col className="w-[96px]" />
+        <col className="w-[46px] sm:w-[96px]" />
         <col />
-        <col className="w-[200px]" />
-        <col className="w-[116px]" />
-        <col className="w-[96px]" />
-        <col className="w-[104px]" />
-        <col className="w-[128px]" />
+        <col className="hidden w-[200px] lg:table-column" />
+        <col className="hidden w-[116px] md:table-column" />
+        <col className="hidden w-[96px] sm:table-column" />
+        <col className="w-[64px] sm:w-[104px]" />
+        <col className="w-[84px] sm:w-[128px]" />
       </colgroup>
       <thead>
         <tr className="eyebrow h-10 text-left">
-          <th scope="col" className="pl-6 pr-3 font-medium">
+          <th scope="col" className="pl-3 pr-2 font-extrabold sm:pl-6 sm:pr-3">
             Rank
           </th>
-          <th scope="col" className="px-3 font-medium">
+          <th scope="col" className="px-2 font-extrabold sm:px-3">
             Fan
           </th>
-          <th scope="col" className="px-3 font-medium">
+          <th scope="col" className="hidden px-3 font-extrabold lg:table-cell">
             Club
           </th>
-          <th scope="col" className="px-3 font-medium">
+          <th scope="col" className="hidden px-3 font-extrabold md:table-cell">
             Venue
           </th>
-          <th scope="col" className="px-3 text-right font-medium">
+          <th scope="col" className="hidden px-3 text-right font-extrabold sm:table-cell">
             Focus
           </th>
-          <th scope="col" className="px-3 text-right font-medium">
-            Pick-ups
+          <th scope="col" className="px-2 text-right font-extrabold sm:px-3" title="Times Match Mode was paused. Pauses never cost points.">
+            Pauses
           </th>
-          <th scope="col" className="pl-3 pr-6 text-right font-medium">
+          <th scope="col" className="pl-2 pr-3 text-right font-extrabold sm:pl-3 sm:pr-6">
             Points
           </th>
         </tr>
@@ -469,7 +473,7 @@ export function ProjectorBoard({ rows, moves = NO_MOVES }: { rows: BoardRow[]; m
               r.venue === "stadium" ? "text-gold" : "text-brand-soft"
             }`}
           >
-            {r.venue === "stadium" ? "Stadium" : "Home"}
+            {VIEW_LABEL[r.venue]}
           </span>
           <AnimatedNumber
             value={r.points}

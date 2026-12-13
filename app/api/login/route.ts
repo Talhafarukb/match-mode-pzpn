@@ -1,31 +1,38 @@
 import { fail, rememberFan } from "@/lib/fan";
-import { createFan, getFanByEmail, normaliseEmail } from "@/lib/service";
-import { TEAMS } from "@/lib/teams";
+import { NICK_MAX, NICK_MIN, cleanNickname, nicknameLength, nicknameProblem } from "@/lib/nickname";
+import { createFan, getFanByNickname } from "@/lib/service";
+import { TEAMS, team } from "@/lib/teams";
 
 /**
- * Log in with an email address. No password: this is a hackathon demo.
- * - Known email: logs in and returns the fan.
- * - New email with `name` and `teamId`: creates the fan and logs in.
- * - New email on its own: returns `{ needsProfile: true }` so the form can ask for name and team.
+ * Log in with a nickname. No password and no email: this is a hackathon demo.
+ * - Known nickname: returns `{ existing }` (nickname and team only) so the fan can confirm it is them,
+ *   then logs in when called again with `confirm: true`.
+ * - New nickname on its own: returns `{ needsProfile: true }` so the form can ask for a team.
+ * - New nickname with `teamId`: creates the fan and logs in.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { email?: unknown; name?: unknown; teamId?: unknown } | null;
-  const email = normaliseEmail(body?.email);
-  if (!email) return fail("Enter a valid email address.");
+  const body = (await request.json().catch(() => null)) as { nickname?: unknown; teamId?: unknown; confirm?: unknown } | null;
+  const nickname = cleanNickname(body?.nickname);
+  const length = nicknameLength(nickname);
+  if (length < NICK_MIN || length > NICK_MAX) return fail(`Enter a nickname of ${NICK_MIN} to ${NICK_MAX} characters.`);
 
-  const existing = getFanByEmail(email);
+  const existing = getFanByNickname(nickname);
   if (existing) {
+    if (body?.confirm !== true) {
+      return Response.json({ existing: { name: existing.name, teamId: existing.teamId, teamName: team(existing.teamId).name } });
+    }
     await rememberFan(existing.id);
     return Response.json({ fan: existing, created: false });
   }
 
-  const name = typeof body?.name === "string" ? body.name.trim().slice(0, 24) : "";
+  const problem = nicknameProblem(nickname);
+  if (problem) return fail(problem);
   const teamId = typeof body?.teamId === "string" ? body.teamId : "";
-  if (!name && !teamId) return Response.json({ needsProfile: true, email });
-  if (name.length < 2) return fail("Enter a name with at least 2 characters.");
+  if (!teamId) return Response.json({ needsProfile: true, nickname });
   if (!TEAMS.some((t) => t.id === teamId)) return fail("Pick your team.");
 
-  const fan = createFan(email, name, teamId);
+  const fan = createFan(nickname, teamId);
+  if (!fan) return fail("Someone just took that nickname. Try another one.", 409);
   await rememberFan(fan.id);
   return Response.json({ fan, created: true });
 }

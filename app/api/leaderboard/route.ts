@@ -6,6 +6,6 @@ export async function GET(request: Request) {
   const fan = await currentFan();
   if (scope === "season") return Response.json(seasonBoard(fan?.id ?? null));
   const board = matchBoard(scope, fan?.id ?? null);
-  if (!board) return fail("That match has not kicked off yet.", 404);
+  if (!board) return fail("Match not found.", 404);
   return Response.json(board);
 }

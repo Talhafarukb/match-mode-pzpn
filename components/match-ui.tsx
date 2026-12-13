@@ -142,7 +142,7 @@ const HEAD_H = MARKS_H + TRACK_GAP + TRACK_H;
  * The match on one line. Play periods are drawn to scale (0-90, or 0-120 with extra time) with a
  * small gap for each break. Shows the playhead, a marker for each moment that has happened and,
  * when `intervals` is given, the fan's focus: brand where they were focused, a flare tick at each
- * penalised pick-up.
+ * pause (phone picked up or page left; it never costs points).
  */
 export function MatchTimeline({
   segments,
@@ -193,7 +193,7 @@ export function MatchTimeline({
       : `Match timeline: ${minutesPlayed} of ${totalPlay / 60} minutes played, ${events.length} moment${events.length === 1 ? "" : "s"}.` +
         (joined
           ? ` You were focused for ${playedSec > 0 ? Math.round((focusedSec / playedSec) * 100) : 0}% of play` +
-            `${pickups && pickups.length ? `, ${pickups.length} pick-up${pickups.length === 1 ? "" : "s"}` : ""}.`
+            `${pickups && pickups.length ? `, ${pickups.length} pause${pickups.length === 1 ? "" : "s"}` : ""}.`
           : "");
 
   return (
@@ -248,7 +248,7 @@ export function MatchTimeline({
                 </div>
               ) : null}
 
-              <div className="mt-2.5 flex justify-between font-mono text-[11px] tabular-nums text-mute">
+              <div className="mt-2.5 flex justify-between font-mono text-[0.6875rem] tabular-nums text-mute">
                 <span>{i === 0 ? "0'" : ""}</span>
                 <span>{endMinute}&apos;</span>
               </div>
@@ -269,7 +269,7 @@ function EventMarker({ event, left, label }: { event: PublicEvent; left: number;
       style={{ left: `${left}%` }}
       title={`${event.minuteLabel} ${event.title}`}
     >
-      <span className={`font-mono text-[10px] leading-none tabular-nums text-mute ${label ? "" : "invisible"}`}>{event.minuteLabel}</span>
+      <span className={`font-mono text-[0.625rem] leading-none tabular-nums text-mute ${label ? "" : "invisible"}`}>{event.minuteLabel}</span>
       <span className="pop block">
         {goal ? (
           <span className="block h-3 w-3 rounded-full border-2 border-chalk" style={{ background: t.shirt }} />
@@ -297,7 +297,7 @@ export function TimelineLegend({ joined }: { joined: boolean }) {
       {item(<span className="h-3 w-3 rounded-full border-2 border-chalk bg-dim" aria-hidden />, "Goal, in the scorer's colours")}
       {item(<span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-chalk/70" aria-hidden />, "Other moment")}
       {joined ? item(<span className="h-2 w-4 rounded-full bg-brand" aria-hidden />, "Your focus") : null}
-      {joined ? item(<span className="h-3.5 w-[3px] rounded-full bg-flare" aria-hidden />, "Penalised pick-up") : null}
+      {joined ? item(<span className="h-3.5 w-[3px] rounded-full bg-flare" aria-hidden />, "Pause") : null}
     </ul>
   );
 }
@@ -327,7 +327,7 @@ export function EventCard({ event, homeId, awayId, className = "" }: { event: Pu
 }
 
 const SMALL_BTN =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition duration-150 ease-snap active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition duration-150 ease-snap active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
 
 function PlayIcon({ open }: { open: boolean }) {
   return (
@@ -341,21 +341,43 @@ function PlayIcon({ open }: { open: boolean }) {
  * Moments as a grid of cards. With `onSelect` the cards are a single-choice group; with
  * `youtubeId` each moment that is in the highlights gets a "Watch clip" button (one clip at a time).
  */
+/**
+ * Moments named by player only: "Mikael Ishak", and when a player has more than one moment,
+ * "Mikael Ishak (1st)", "Mikael Ishak (2nd)" so the cards can still be told apart.
+ */
+export function momentNames(events: PublicEvent[]): Map<string, string> {
+  const total = new Map<string, number>();
+  for (const e of events) total.set(e.player, (total.get(e.player) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  return new Map(
+    events.map((e) => {
+      const n = (seen.get(e.player) ?? 0) + 1;
+      seen.set(e.player, n);
+      return [e.id, (total.get(e.player) ?? 0) > 1 ? `${e.player} (${ord(n)})` : e.player];
+    }),
+  );
+}
+
 export function MomentGrid({
   events,
   youtubeId,
   selected,
   onSelect,
   label = "Moments",
+  namesOnly = false,
 }: {
   events: PublicEvent[];
   youtubeId: string | null;
   selected?: string | null;
   onSelect?: (id: string) => void;
   label?: string;
+  /** Show the player's name and nothing else: no minute, score or team (the full-time favourite-moment pick). */
+  namesOnly?: boolean;
 }) {
   const [playing, setPlaying] = useState<string | null>(null);
   if (events.length === 0) return <p className="text-sm text-mute">No big moments yet.</p>;
+  const names = momentNames(events);
   return (
     <ul className="grid gap-3 sm:grid-cols-2" role={onSelect ? "radiogroup" : undefined} aria-label={onSelect ? label : undefined}>
       {events.map((e, i) => {
@@ -363,7 +385,9 @@ export function MomentGrid({
         const hasClip = !!youtubeId && e.clipStart !== null && e.clipEnd !== null;
         const isSel = selected === e.id;
         const isPlaying = playing === e.id;
-        const body = (
+        const body = namesOnly ? (
+          <span className="display block pr-8 text-2xl leading-tight">{names.get(e.id)}</span>
+        ) : (
           <>
             <span className="flex items-baseline justify-between gap-3">
               <span className="num text-3xl font-bold leading-none">{e.minuteLabel}</span>
@@ -395,7 +419,7 @@ export function MomentGrid({
               >
                 {body}
                 <span
-                  className={`absolute right-4 top-12 grid h-6 w-6 place-items-center rounded-full border transition duration-150 ${
+                  className={`absolute right-4 ${namesOnly ? "top-1/2 -translate-y-1/2" : "top-12"} grid h-6 w-6 place-items-center rounded-full border transition duration-150 ${
                     isSel ? "border-brand bg-brand text-white" : "border-edge text-transparent group-hover:border-mute"
                   }`}
                   aria-hidden
@@ -414,7 +438,7 @@ export function MomentGrid({
                   type="button"
                   onClick={() => setPlaying(isPlaying ? null : e.id)}
                   aria-expanded={isPlaying}
-                  aria-label={`${isPlaying ? "Hide" : "Watch"} clip: ${e.minuteLabel} ${e.title}`}
+                  aria-label={`${isPlaying ? "Hide" : "Watch"} clip: ${namesOnly ? names.get(e.id) : `${e.minuteLabel} ${e.title}`}`}
                   className={`${SMALL_BTN} border border-line bg-pitch text-chalk hover:border-white/20 hover:bg-rise`}
                 >
                   <PlayIcon open={isPlaying} />

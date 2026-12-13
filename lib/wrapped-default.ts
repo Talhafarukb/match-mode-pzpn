@@ -55,7 +55,7 @@ export function wrappedFacts(summary: FanSummary) {
     missedMin: Math.max(0, mins(playSec) - mins(focusedSec)),
     focusPct: finished.length === 1 ? finished[0].score.focusPct : playSec > 0 ? Math.round((focusedSec / playSec) * 100) : 0,
     pickups: finished.reduce((a, m) => a + m.score.pickups, 0),
-    penalty: finished.reduce((a, m) => a + m.score.penalty, 0),
+    streakBonus: finished.reduce((a, m) => a + m.score.streakBonus, 0),
     cleanPeriods: finished.reduce((a, m) => a + m.score.cleanPeriods, 0),
     cleanBonus: finished.reduce((a, m) => a + m.score.cleanBonus, 0),
     stadium: finished.filter((m) => m.venue === "stadium").length,
@@ -179,10 +179,11 @@ function minutesCard(f: Facts): Card {
 
 function pickupsCard(f: Facts): Card {
   let body: string;
+  // Pauses never cost points; they only start the streak again. Say so, never "penalty".
   if (f.pickups === 0) body = "Not once. Whatever lit up in your pocket is still waiting for you.";
-  else if (f.pickups === 1) body = `Just the one, and it came with a ${f.penalty}-point penalty. Fair enough.`;
-  else if (f.pickups <= 3) body = `${cap(word(f.pickups))} times the phone won, at ${f.penalty} points in penalties. The match won the rest.`;
-  else body = `You picked it up ${word(f.pickups)} times, for ${num(f.penalty)} points in penalties. Next time, leave it in the other room.`;
+  else if (f.pickups === 1) body = "Just the one pause. Your streak started again, and so did you.";
+  else if (f.pickups <= 3) body = `${cap(word(f.pickups))} pauses, each one starting your streak again. The match got the rest of you.`;
+  else body = `You paused ${word(f.pickups)} times. Each pause starts the streak again; next time, see how long one run can go.`;
   return { kicker: "Phone pick-ups", stat: String(f.pickups), body };
 }
 

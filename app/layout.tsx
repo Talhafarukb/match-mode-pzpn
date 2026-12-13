@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
+import { DM_Serif_Display, Nunito_Sans } from "next/font/google";
+import { Backdrop } from "@/components/backdrop";
+import { PrefsRoot } from "@/components/prefs";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext"] });
-const barlow = Barlow_Condensed({
-  variable: "--font-barlow",
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
-});
+// Headlines: an elegant, high-contrast serif in the spirit of the "POLSKA" wordmark. Free Google font:
+// swap for the official PZPN typeface only once it is supplied and licensed.
+const serif = DM_Serif_Display({ variable: "--font-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
+// Body and numbers: a clean humanist sans, a free stand-in for Avenir Medium.
+const nunito = Nunito_Sans({ variable: "--font-nunito", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   title: "Match Mode",
@@ -16,15 +16,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050c08",
+  themeColor: "#7f1416",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${barlow.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+    <html lang="en" className={`${serif.variable} ${nunito.variable} h-full antialiased`}>
+      <body className="relative min-h-full">
+        <Backdrop />
+        <PrefsRoot />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { TAGLINE } from "@/lib/engine";
+import { NICK_MAX, NICK_MIN, nicknameLength, nicknameProblem } from "@/lib/nickname";
 import type { Fan } from "@/lib/service";
 import { TEAMS, team } from "@/lib/teams";
 import { api } from "./api";
@@ -10,109 +12,121 @@ import { Button, ErrorNote, Eyebrow, Shirt, TeamBadge } from "./ui";
 /** Lech Poznań first: the demo is centred on Lech. The rest keep their order. */
 const PICKER = [team("lech"), ...TEAMS.filter((t) => t.id !== "lech")];
 
-const VALUE_PROPS: { title: string; body: string; d: string }[] = [
-  {
-    title: "Earn while you watch",
-    body: "Every untouched minute of play is worth 10 points. A clean half adds 100 more.",
-    d: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2",
-  },
-  {
-    title: "One table for the room",
-    body: "Everyone here logs in with their email and plays on the same ranking.",
-    d: "M5 20V10h4v10Zm5 0V4h4v16Zm5 0v-7h4v7Z",
-  },
-  {
-    title: "Real rewards",
-    body: "Points unlock your team's shirt, match balls and tickets.",
-    d: "M4 9h16v3H4Zm1 3h14v8H5Zm7-3v11M12 9S10 4 7.5 5.5 9 9 12 9Zm0 0s2-5 4.5-3.5S15 9 12 9Z",
-  },
+const VALUE_PROPS: { title: string; body: string }[] = [
+  { title: "Earn while you watch", body: "8 points for every focused minute, up to 12 with a streak. Nothing is ever taken away." },
+  { title: "One table for the room", body: "Everyone here joins with a nickname and plays on the same ranking." },
+  { title: "Real rewards", body: "Silver, Gold and Platinum unlock your team's shirt, tickets and experiences." },
 ];
 
 const FIELD =
-  "mt-2 h-12 w-full rounded-inset border border-edge bg-ink px-4 text-base transition-colors duration-150 ease-snap placeholder:text-dim hover:border-white/20 focus:border-brand-soft focus-visible:rounded-inset!";
+  "mt-2 h-13 w-full rounded-inset border border-white/25 bg-turf px-4 text-[1.0625rem] font-semibold text-chalk transition-colors duration-150 ease-snap placeholder:font-medium placeholder:text-dim hover:border-white/45 focus:border-chalk focus-visible:rounded-inset!";
 
-type LoginResult = { fan: Fan; created: boolean } | { needsProfile: true; email: string };
+type Existing = { name: string; teamId: string; teamName: string };
+type LoginResult = { fan: Fan; created: boolean } | { needsProfile: true; nickname: string } | { existing: Existing };
+type Step = { kind: "nickname" } | { kind: "confirm"; who: Existing } | { kind: "team"; nickname: string };
 
 function stagger(i: number) {
   return { animationDelay: `${i * 50}ms` };
 }
 
 export function LoginScreen({ onDone }: { onDone: () => void }) {
-  // `profileFor` is the new email that still needs a name and a team (step 2); null means step 1.
-  const [profileFor, setProfileFor] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<Step>({ kind: "nickname" });
+  const [nickname, setNickname] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto grid min-h-dvh w-full max-w-[1240px] grid-cols-1 content-center gap-12 px-5 py-12 lg:grid-cols-12 lg:gap-16 lg:px-12">
-      <div className="flex flex-col justify-center lg:col-span-7">
+    // Phones: headline, then the form, then the three points. Desktop: headline and points left, form right.
+    <div className="mx-auto grid min-h-dvh w-full max-w-[1280px] grid-cols-1 content-center gap-10 px-5 py-10 lg:grid-cols-12 lg:gap-x-16 lg:gap-y-12 lg:px-12 lg:py-16">
+      <div className="flex flex-col justify-end lg:col-span-7 lg:row-start-1">
         <div className="rise">
-          <Logo />
+          <Logo size="lg" />
         </div>
-        <h1 className="display rise mt-12 text-6xl leading-[0.88] lg:text-[4.5rem] xl:text-[5.5rem]" style={stagger(1)}>
-          Phone down.
-          <br />
-          <span className="text-brand-soft">Eyes on the pitch.</span>
-        </h1>
-        <p className="rise mt-6 max-w-lg text-lg leading-relaxed text-mute" style={stagger(2)}>
-          Start Match Mode at kick-off, leave your phone alone, and every minute you watch counts towards your season.
+        <p className="eyebrow rise mt-14 flex items-center gap-3" style={stagger(1)}>
+          <span aria-hidden className="h-0.5 w-8 bg-brand-soft" />
+          {TAGLINE}
         </p>
-
-        <ul className="mt-12 grid max-w-2xl gap-8 sm:grid-cols-3">
-          {VALUE_PROPS.map((v, i) => (
-            <li key={v.title} className="rise border-t border-line pt-4" style={stagger(3 + i)}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" className="text-brand-soft" aria-hidden>
-                <path d={v.d} />
-              </svg>
-              <p className="mt-3 font-medium leading-snug">{v.title}</p>
-              <p className="mt-1 text-sm leading-relaxed text-mute">{v.body}</p>
-            </li>
-          ))}
-        </ul>
+        <h1 className="display rise mt-5 text-[3.6rem] leading-[0.88] sm:text-[5rem] lg:text-[5.6rem] xl:text-[6.6rem]" style={stagger(1)}>
+          <span className="uppercase">Phone down.</span>
+          <br />
+          <span className="italic text-brand-soft">Eyes on the pitch.</span>
+        </h1>
+        <div aria-hidden className="flag-rule rise mt-8 w-24" style={stagger(2)} />
       </div>
 
-      <div className="flex items-center lg:col-span-5">
-        <div className="card rise w-full p-6 lg:p-8" style={stagger(2)}>
-          {profileFor ? (
-            <ProfileStep key={profileFor} email={profileFor} onBack={() => setProfileFor(null)} onDone={onDone} />
+      <div className="flex items-center lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+        <div className="card rise w-full p-6 shadow-pop sm:p-8 lg:p-10" style={stagger(2)}>
+          {step.kind === "nickname" ? (
+            <NicknameStep
+              nickname={nickname}
+              setNickname={setNickname}
+              notice={notice}
+              onExisting={(who) => setStep({ kind: "confirm", who })}
+              onNew={(n) => setStep({ kind: "team", nickname: n })}
+              onDone={onDone}
+            />
+          ) : step.kind === "confirm" ? (
+            <ConfirmStep
+              who={step.who}
+              onNotMe={() => {
+                setNotice(`"${step.who.name}" is already taken. Pick a different nickname.`);
+                setStep({ kind: "nickname" });
+              }}
+              onDone={onDone}
+            />
           ) : (
-            <EmailStep email={email} setEmail={setEmail} onNew={setProfileFor} onDone={onDone} />
+            <TeamStep key={step.nickname} nickname={step.nickname} onBack={() => setStep({ kind: "nickname" })} onDone={onDone} />
           )}
         </div>
       </div>
+
+      <ol className="grid max-w-2xl gap-8 sm:grid-cols-3 lg:col-span-7 lg:row-start-2 lg:self-start">
+        {VALUE_PROPS.map((v, i) => (
+          <li key={v.title} className="rise border-t border-white/20 pt-4" style={stagger(3 + i)}>
+            <span aria-hidden className="display block text-4xl leading-none text-brand-soft">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <p className="mt-3 font-bold leading-snug">{v.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-mute">{v.body}</p>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
 
-function EmailStep({
-  email,
-  setEmail,
+function NicknameStep({
+  nickname,
+  setNickname,
+  notice,
+  onExisting,
   onNew,
   onDone,
 }: {
-  email: string;
-  setEmail: (v: string) => void;
-  onNew: (email: string) => void;
+  nickname: string;
+  setNickname: (v: string) => void;
+  notice: string | null;
+  onExisting: (who: Existing) => void;
+  onNew: (nickname: string) => void;
   onDone: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const length = nicknameLength(nickname);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (!email.trim()) {
-      setError("Enter your email address.");
+    if (length < NICK_MIN || length > NICK_MAX) {
+      setError(`Enter a nickname of ${NICK_MIN} to ${NICK_MAX} characters.`);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const res = await api<LoginResult>("/api/login", { email });
-      if ("needsProfile" in res) {
-        onNew(res.email);
-        return;
-      }
-      onDone();
+      const res = await api<LoginResult>("/api/login", { nickname });
+      if ("existing" in res) onExisting(res.existing);
+      else if ("needsProfile" in res) onNew(res.nickname);
+      else onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log you in.");
     } finally {
@@ -122,64 +136,120 @@ function EmailStep({
 
   return (
     <form onSubmit={submit} noValidate className="fade">
-      <Eyebrow>Log in</Eyebrow>
-      <h2 className="display mt-2 text-4xl">Your email</h2>
-      <p className="mt-2 text-sm text-mute">New here or coming back, start with the same address.</p>
+      <Eyebrow>Join the room</Eyebrow>
+      <h2 className="display mt-3 text-5xl">Your nickname</h2>
+      <p className="mt-3 text-[0.9375rem] text-mute">New here or coming back, start with the same nickname.</p>
 
-      <label htmlFor="email" className="mt-8 block text-sm font-medium">
-        Email address
-      </label>
+      {notice ? (
+        <p className="mt-6 rounded-lg border border-white/15 bg-turf px-4 py-3 text-sm font-semibold" role="status">
+          {notice}
+        </p>
+      ) : null}
+
+      <div className="mt-8 flex items-baseline justify-between gap-4">
+        <label htmlFor="nickname" className="text-sm font-bold">
+          Nickname
+        </label>
+        <span className={`num text-xs ${length > NICK_MAX ? "text-flare" : "text-dim"}`} aria-hidden>
+          {length}/{NICK_MAX}
+        </span>
+      </div>
       <input
-        id="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        autoCapitalize="none"
+        id="nickname"
+        name="nickname"
+        autoComplete="nickname"
+        autoCapitalize="words"
         spellCheck={false}
-        autoFocus
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@example.com"
+        maxLength={NICK_MAX + 8}
+        value={nickname}
+        onChange={(e) => setNickname(e.target.value)}
+        placeholder="How other fans will see you"
         aria-invalid={error ? true : undefined}
-        aria-describedby="email-note"
+        aria-describedby="nickname-hint"
         className={FIELD}
       />
+      <p id="nickname-hint" className="mt-2 text-xs text-dim">
+        {NICK_MIN} to {NICK_MAX} characters. Shown on the ranking.
+      </p>
 
       {error ? (
-        <div className="mt-4">
+        <div className="mt-5">
           <ErrorNote>{error}</ErrorNote>
         </div>
       ) : null}
 
-      <Button type="submit" size="lg" disabled={busy} className="mt-6 w-full">
+      <Button type="submit" size="lg" disabled={busy} className="mt-7 w-full">
         {busy ? "Checking…" : "Continue"}
       </Button>
 
-      <p id="email-note" className="mt-4 text-xs leading-relaxed text-dim">
-        No password: this is a hackathon demo. Your email is only used to recognise you when you come back.
+      <p className="mt-5 text-xs leading-relaxed text-dim">
+        No password and no email: this is a hackathon demo. We only ask for an email when you claim a reward.
       </p>
     </form>
   );
 }
 
-function ProfileStep({ email, onBack, onDone }: { email: string; onBack: () => void; onDone: () => void }) {
-  const [name, setName] = useState("");
-  const [teamId, setTeamId] = useState("lech");
+/** A known nickname: show whose it is, so nobody steps into another fan's season by accident. */
+function ConfirmStep({ who, onNotMe, onDone }: { who: Existing; onNotMe: () => void; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api<LoginResult>("/api/login", { nickname: who.name, confirm: true });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not log you in.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fade">
+      <Eyebrow>Welcome back</Eyebrow>
+      <div className="mt-5 flex items-center gap-5 rounded-inset border border-white/12 bg-turf px-5 py-4">
+        <span className="pop">
+          <Shirt teamId={who.teamId} size={64} />
+        </span>
+        <div className="min-w-0">
+          <p className="display truncate text-4xl">{who.name}</p>
+          <p className="mt-1 truncate text-sm text-mute">{who.teamName}</p>
+        </div>
+      </div>
+      <p className="mt-5 text-[0.9375rem] text-mute">Is this you? Your points, ranking and rewards are waiting.</p>
+
+      {error ? (
+        <div className="mt-5">
+          <ErrorNote>{error}</ErrorNote>
+        </div>
+      ) : null}
+
+      <Button size="lg" disabled={busy} onClick={confirm} className="mt-7 w-full">
+        {busy ? "Logging in…" : `Continue as ${who.name}`}
+      </Button>
+      <Button kind="quiet" size="md" onClick={onNotMe} className="mt-2 w-full">
+        That&apos;s not me
+      </Button>
+    </div>
+  );
+}
+
+function TeamStep({ nickname, onBack, onDone }: { nickname: string; onBack: () => void; onDone: () => void }) {
+  const [teamId, setTeamId] = useState("lech");
+  const [error, setError] = useState<string | null>(() => nicknameProblem(nickname));
   const [busy, setBusy] = useState(false);
   const club = team(teamId);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (name.trim().length < 2) {
-      setError("Enter a name with at least 2 characters.");
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
-      await api<LoginResult>("/api/login", { email, name, teamId });
+      await api<LoginResult>("/api/login", { nickname, teamId });
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your profile.");
@@ -190,21 +260,18 @@ function ProfileStep({ email, onBack, onDone }: { email: string; onBack: () => v
 
   return (
     <form onSubmit={submit} noValidate className="fade">
-      <Eyebrow>First time here</Eyebrow>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="min-w-0 truncate text-sm text-mute" title={email}>
-          {email}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <Eyebrow>First time here</Eyebrow>
         <button
           type="button"
           onClick={onBack}
-          className="-mx-2 inline-flex h-10 items-center rounded-md px-2 text-sm font-medium text-brand-soft transition duration-150 ease-snap hover:bg-turf hover:text-chalk active:scale-[0.98]"
+          className="-mx-2 inline-flex h-11 items-center rounded-md px-2 text-sm font-bold text-brand-soft underline-offset-4 transition duration-150 ease-snap hover:text-chalk hover:underline active:scale-[0.98]"
         >
-          Use a different email
+          Change nickname
         </button>
       </div>
 
-      <div className="mt-4 flex items-center gap-5 rounded-inset border border-line bg-turf px-4 py-3">
+      <div className="mt-3 flex items-center gap-5 rounded-inset border border-white/12 bg-turf px-5 py-4">
         <div className="grid h-16 w-16 shrink-0 place-items-center">
           <span key={teamId} className="pop">
             <Shirt teamId={teamId} size={64} />
@@ -212,50 +279,30 @@ function ProfileStep({ email, onBack, onDone }: { email: string; onBack: () => v
         </div>
         <div className="min-w-0">
           <Eyebrow>Your shirt</Eyebrow>
-          <p className="display mt-1.5 truncate text-3xl">{name.trim() || "Your name"}</p>
+          <p className="display mt-1.5 truncate text-4xl">{nickname}</p>
           <p className="mt-1 truncate text-sm text-mute">{club.name}</p>
         </div>
       </div>
 
-      <div className="mt-6">
-        <label htmlFor="name" className="text-sm font-medium">
-          Your name
-        </label>
-        <input
-          id="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={24}
-          autoComplete="nickname"
-          autoFocus
-          placeholder="How other fans will see you"
-          aria-describedby="name-hint"
-          className={FIELD}
-        />
-        <p id="name-hint" className="mt-1.5 text-xs text-dim">
-          2 to 24 characters. Shown on the ranking.
-        </p>
-      </div>
-
-      <fieldset className="mt-6">
-        <legend className="text-sm font-medium">
-          Your team <span className="font-normal text-dim">· your rewards follow this choice</span>
+      <fieldset className="mt-7">
+        <legend className="text-sm font-bold">
+          Your team <span className="font-medium text-dim">· your rewards follow this choice</span>
         </legend>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
           {PICKER.map((t) => {
             const on = teamId === t.id;
             return (
               <label
                 key={t.id}
-                className={`flex h-11 cursor-pointer items-center gap-2.5 rounded-inset border px-2.5 text-[13px] font-medium leading-tight transition duration-150 ease-snap active:scale-[0.98] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-soft ${
-                  on ? "border-brand-soft bg-rise text-chalk" : "border-line bg-ink text-mute hover:border-white/20 hover:bg-rise hover:text-chalk"
+                className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-inset border px-2.5 text-[0.8438rem] font-bold leading-tight transition duration-150 ease-snap active:scale-[0.98] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-chalk ${
+                  on ? "border-chalk bg-rise text-chalk" : "border-white/12 bg-turf text-mute hover:border-white/35 hover:text-chalk"
                 }`}
               >
                 <input type="radio" name="team" value={t.id} checked={on} onChange={() => setTeamId(t.id)} className="sr-only" />
                 <TeamBadge teamId={t.id} size={28} />
                 <span className="min-w-0 flex-1 truncate">{t.name}</span>
                 {on ? (
-                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-brand-soft" aria-hidden>
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0" aria-hidden>
                     <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 ) : null}
@@ -271,7 +318,7 @@ function ProfileStep({ email, onBack, onDone }: { email: string; onBack: () => v
         </div>
       ) : null}
 
-      <Button type="submit" size="lg" disabled={busy} className="mt-6 w-full">
+      <Button type="submit" size="lg" disabled={busy} className="mt-7 w-full">
         {busy ? "Creating…" : "Create my profile"}
       </Button>
     </form>

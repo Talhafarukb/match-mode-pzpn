@@ -5,20 +5,31 @@ import type { ReactNode } from "react";
 import type { Reward } from "@/lib/rewards";
 import type { Fan, FanSummary, MatchCard } from "@/lib/service";
 import { team } from "@/lib/teams";
-import { usePoll } from "./api";
+import { useState } from "react";
+import { api, usePoll } from "./api";
+import { reloadPrefs } from "./prefs";
 import { WhosHere } from "./home-fans";
 import { LoginScreen } from "./home-login";
 import { AnimatedNumber } from "./motion";
 import { Loading, Shell } from "./Shell";
-import { Eyebrow, LinkButton, Progress, RewardIcon, Skeleton, Stat, TeamBadge, fmt } from "./ui";
+import { ATTENTION_NOTE, RULES_LINE, TAGLINE } from "@/lib/engine";
+import { Button, Eyebrow, LinkButton, PageHeader, Progress, RewardIcon, Skeleton, Stat, TeamBadge, fmt } from "./ui";
 
-type Me = { fan: Fan | null; summary: FanSummary | null };
+type Me = { fan: Fan | null; summary: FanSummary | null; host?: boolean };
 
 export default function HomeScreen() {
   const me = usePoll<Me>("/api/me", 5000);
   if (!me.data) return <Loading />;
-  if (!me.data.fan) return <LoginScreen onDone={me.reload} />;
-  return <Dashboard summary={me.data.summary!} />;
+  if (!me.data.fan)
+    return (
+      <LoginScreen
+        onDone={() => {
+          me.reload();
+          reloadPrefs();
+        }}
+      />
+    );
+  return <Dashboard summary={me.data.summary!} presenter={!!me.data.host} />;
 }
 
 /* --- Small shared bits ------------------------------------------------------ */
@@ -57,7 +68,7 @@ const isLive = (m: MatchCard) => m.phase === "pre" || m.phase === "play" || m.ph
 function Status({ m }: { m: MatchCard }) {
   const live = isLive(m);
   return (
-    <span className={`inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] ${live ? "text-brand-soft" : "text-mute"}`}>
+    <span className={`inline-flex items-center gap-2 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] ${live ? "text-brand-soft" : "text-mute"}`}>
       {live ? <span className="breathe h-2 w-2 rounded-full bg-brand-soft" aria-hidden /> : null}
       {PHASE_LABEL[m.phase]}
     </span>
@@ -95,20 +106,23 @@ function Fixture({ m, size }: { m: MatchCard; size: "lg" | "md" }) {
   );
 }
 
-function Dashboard({ summary }: { summary: FanSummary }) {
+function Dashboard({ summary, presenter }: { summary: FanSummary; presenter: boolean }) {
   const matches = usePoll<{ matches: MatchCard[] }>("/api/matches", 3000);
   const rewards = usePoll<{ rewards: Reward[] }>("/api/rewards", 5000);
   const list = matches.data?.matches ?? null;
 
   return (
     <Shell>
-      <h1 className="sr-only">Home</h1>
+      <PageHeader eyebrow={`Matchday · ${summary.fan.name}`} title="Eyes on the pitch">
+        <span className="block font-bold text-chalk">{TAGLINE}</span>
+        Start Match Mode at kick-off, leave your phone alone, and every focused minute counts towards your season.
+      </PageHeader>
 
       <section aria-labelledby="up-next">
         <h2 id="up-next" className="sr-only">
           Up next
         </h2>
-        {list ? <Hero list={list} /> : <Skeleton className="h-[360px] rounded-card" />}
+        {list ? <Hero list={list} presenter={presenter} onReset={matches.reload} /> : <Skeleton className="h-[360px] rounded-card" />}
       </section>
 
       <SeasonStats summary={summary} />
@@ -119,7 +133,7 @@ function Dashboard({ summary }: { summary: FanSummary }) {
 
       <section aria-labelledby="all-matches" className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between">
-          <h2 id="all-matches" className="display text-3xl">
+          <h2 id="all-matches" className="display text-4xl lg:text-5xl">
             All matches
           </h2>
           {list ? <p className="eyebrow">{list.length} {list.length === 1 ? "replay" : "replays"}</p> : null}
@@ -144,10 +158,12 @@ function Dashboard({ summary }: { summary: FanSummary }) {
   );
 }
 
-function Hero({ list }: { list: MatchCard[] }) {
+function Hero({ list, presenter, onReset }: { list: MatchCard[]; presenter: boolean; onReset: () => void }) {
   const next = list.find(isLive) ?? list.find((m) => m.phase !== "full_time") ?? null;
 
   if (!next) {
+    // Every replay has been played. In presenter mode there is always a one-click way back to a ready match.
+    if (presenter) return <ResetAllHero onReset={onReset} />;
     return (
       <div key="wrapped" className="card rise flex min-h-[360px] flex-col justify-between p-6 lg:p-8">
         <div>
@@ -209,6 +225,43 @@ function Hero({ list }: { list: MatchCard[] }) {
   );
 }
 
+function ResetAllHero({ onReset }: { onReset: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function reset() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/demo", { action: "reset-all" });
+      onReset();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not reset the matches.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="card rise flex min-h-[360px] flex-col justify-between border-gold/50! p-6 lg:p-8">
+      <div>
+        <Eyebrow className="text-gold">Presenter · every replay played</Eyebrow>
+        <p className="display mt-4 max-w-xl text-5xl lg:text-6xl">Ready for the next demo?</p>
+        <p className="mt-3 max-w-lg text-base text-mute">
+          Reset all matches puts every replay back to &ldquo;Ready to kick off&rdquo;. Everyone&apos;s points from these matches are cleared.
+        </p>
+        {error ? <p className="mt-3 text-sm font-semibold text-flare">{error}</p> : null}
+      </div>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button size="lg" disabled={busy} onClick={reset}>
+          {busy ? "Resetting…" : "Reset all matches"}
+        </Button>
+        <LinkButton href="/wrapped" kind="ghost" size="lg" className={CARD_FOCUS}>
+          See your Wrapped
+        </LinkButton>
+      </div>
+    </div>
+  );
+}
+
 function SeasonStats({ summary }: { summary: FanSummary }) {
   const items: { label: string; value: ReactNode }[] = [
     { label: "Season points", value: <AnimatedNumber value={summary.seasonPoints} /> },
@@ -245,8 +298,8 @@ function RewardsStrip({ rewards, teamId }: { rewards: Reward[] | null; teamId: s
     );
   }
   const ready = rewards.filter((r) => r.status === "unlocked");
-  const next = rewards.find((r) => r.status === "locked" && r.progress && r.tier === "Season milestones");
-  const allMilestones = !next && rewards.some((r) => r.tier === "Season milestones");
+  const next = rewards.find((r) => r.status === "locked" && r.progress && r.tier === "Season ladder");
+  const allMilestones = !next && rewards.some((r) => r.tier === "Season ladder");
 
   return (
     <section aria-label="Rewards" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -280,7 +333,7 @@ function RewardsStrip({ rewards, teamId }: { rewards: Reward[] | null; teamId: s
               <RewardIcon icon={next.icon} teamId={teamId} size={44} />
             </div>
             <div className="min-w-0 flex-1">
-              <Eyebrow>Next season milestone</Eyebrow>
+              <Eyebrow>Next on the season ladder{next.name ? ` · ${next.name}` : ""}</Eyebrow>
               <div className="mt-1.5 flex items-baseline justify-between gap-4">
                 <p className="display truncate text-2xl">{next.title}</p>
                 <p className="shrink-0 text-sm text-mute">
@@ -295,8 +348,8 @@ function RewardsStrip({ rewards, teamId }: { rewards: Reward[] | null; teamId: s
           </>
         ) : (
           <div>
-            <Eyebrow>Season milestones</Eyebrow>
-            <p className="mt-2 text-base text-mute">{allMilestones ? "Every season milestone is unlocked." : "Milestones appear once you start earning."}</p>
+            <Eyebrow>Season ladder</Eyebrow>
+            <p className="mt-2 text-base text-mute">{allMilestones ? "Platinum: the whole ladder is yours." : "Silver, Gold and Platinum appear once you start earning."}</p>
           </div>
         )}
       </div>
@@ -335,26 +388,27 @@ function MatchTile({ m }: { m: MatchCard }) {
 
 function HowItWorks() {
   const steps = [
-    ["Start at kick-off", "Turn on Match Mode, then put your phone in your pocket or face down."],
-    ["Earn while you watch", "10 points per untouched minute, 100 for a clean half, minus 20 for each pick-up."],
-    ["Collect real rewards", "Points unlock your team's shirt, match balls and tickets."],
+    ["Start at kick-off", "In the stadium, at home, on this phone, or in Driving Mode (audio only). Then hands off."],
+    ["Earn while you watch", `${RULES_LINE}. Picking up the phone only pauses the clock; nothing is ever taken away.`],
+    ["Climb the season ladder", "Silver, Gold and Platinum unlock shirts, tickets and experiences. A typical match earns ~700 points."],
   ];
   return (
-    <section aria-labelledby="how" className="mt-4 border-t border-line pt-8">
-      <h2 id="how" className="eyebrow">
+    <section aria-labelledby="how" className="bands mt-4 rounded-card border border-white/10 bg-pitch p-6 lg:p-10">
+      <h2 id="how" className="display text-4xl lg:text-5xl">
         How it works
       </h2>
-      <ol className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <ol className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-10">
         {steps.map(([t, d], i) => (
-          <li key={t} className="flex gap-4">
-            <span className="num w-6 shrink-0 text-2xl font-bold leading-none text-dim">{String(i + 1).padStart(2, "0")}</span>
-            <div>
-              <p className="font-medium leading-snug">{t}</p>
-              <p className="mt-1 text-sm leading-relaxed text-mute">{d}</p>
-            </div>
+          <li key={t} className="border-t border-white/15 pt-5">
+            <span className="display block text-6xl leading-none text-brand-soft" aria-hidden>
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <p className="mt-4 text-lg font-bold leading-snug">{t}</p>
+            <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-mute">{d}</p>
           </li>
         ))}
       </ol>
+      <p className="mt-8 max-w-3xl border-t border-white/15 pt-5 text-sm leading-relaxed text-mute">{ATTENTION_NOTE}</p>
     </section>
   );
 }

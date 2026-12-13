@@ -1,5 +1,7 @@
 import os from "node:os";
 import QRCode from "qrcode";
+import { checkinToken } from "@/lib/activities";
+import { getMatch } from "@/lib/matches";
 
 function lanAddress(): string | null {
   for (const list of Object.values(os.networkInterfaces())) {
@@ -8,10 +10,15 @@ function lanAddress(): string | null {
   return null;
 }
 
-/** A QR code that opens a path of this app on a phone connected to the same network. */
+/**
+ * A QR code that opens a path of this app on a phone connected to the same network.
+ * `?checkin=<matchId>` makes the stadium check-in code for that match (shown on the big screen at the ground).
+ */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const path = url.searchParams.get("path") ?? "/";
+  const checkin = url.searchParams.get("checkin");
+  if (checkin && !getMatch(checkin)) return Response.json({ error: "Unknown match." }, { status: 404 });
+  const path = checkin ? `/match/${checkin}?checkin=${checkinToken(checkin)}` : (url.searchParams.get("path") ?? "/");
   if (!path.startsWith("/") || path.startsWith("//")) return Response.json({ error: "Bad path." }, { status: 400 });
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   const host = local ? lanAddress() : null;

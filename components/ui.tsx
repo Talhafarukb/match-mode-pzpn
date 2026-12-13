@@ -9,7 +9,7 @@ export function TeamBadge({ teamId, size = 36 }: { teamId: string; size?: number
   return (
     <span
       aria-hidden
-      className="inline-grid shrink-0 place-items-center rounded-full font-display font-bold"
+      className="inline-grid shrink-0 place-items-center rounded-full font-sans font-extrabold"
       style={{
         width: size,
         height: size,
@@ -83,7 +83,7 @@ export function RewardIcon({ icon, teamId, size = 56 }: { icon: IconName; teamId
       )}
       {icon === "voucher" && (
         <>
-          <rect x="8" y="14" width="48" height="36" rx="6" fill="#2f6bff" stroke="#10160f" strokeWidth="2.5" />
+          <rect x="8" y="14" width="48" height="36" rx="6" fill="#dc143c" stroke="#10160f" strokeWidth="2.5" />
           <circle cx="25" cy="26" r="4" fill="none" stroke="#10160f" strokeWidth="2.5" />
           <circle cx="39" cy="38" r="4" fill="none" stroke="#10160f" strokeWidth="2.5" />
           <path d="M41 23 23 41" stroke="#10160f" strokeWidth="2.5" strokeLinecap="round" />
@@ -93,14 +93,18 @@ export function RewardIcon({ icon, teamId, size = 56 }: { icon: IconName; teamId
   );
 }
 
-export function VenueTag({ venue }: { venue: "stadium" | "home" }) {
+export type ViewModeName = "stadium" | "home" | "phone" | "driving";
+
+export const VIEW_LABEL: Record<ViewModeName, string> = { stadium: "Stadium", home: "Home", phone: "Phone", driving: "Driving" };
+
+export function VenueTag({ venue }: { venue: ViewModeName }) {
   return (
     <span
-      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
-        venue === "stadium" ? "bg-gold/12 text-gold" : "bg-brand/12 text-brand-soft"
+      className={`rounded-full px-2 py-0.5 text-[0.625rem] font-extrabold uppercase tracking-[0.14em] ${
+        venue === "stadium" ? "bg-gold/15 text-gold" : "bg-white/12 text-chalk"
       }`}
     >
-      {venue === "stadium" ? "Stadium" : "Home"}
+      {VIEW_LABEL[venue]}
     </span>
   );
 }
@@ -109,7 +113,7 @@ export function Progress({ current, target, tone = "brand" }: { current: number;
   const pct = Math.max(0, Math.min(100, (current / target) * 100));
   return (
     <div
-      className="h-1.5 w-full overflow-hidden rounded-full bg-rise"
+      className="h-1.5 w-full overflow-hidden rounded-full bg-turf"
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={target}
@@ -155,13 +159,19 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="min-w-0 max-w-2xl">
-        {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
-        <h1 className="display text-5xl lg:text-6xl">{title}</h1>
-        {children ? <div className="mt-3 text-base text-mute">{children}</div> : null}
+    <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pb-2 pt-2 lg:pt-6">
+      <div className="min-w-0 max-w-3xl">
+        {eyebrow ? (
+          <p className="eyebrow mb-4 flex items-center gap-3">
+            <span aria-hidden className="h-0.5 w-8 bg-brand-soft" />
+            {eyebrow}
+          </p>
+        ) : null}
+        <h1 className="display text-[3.4rem] uppercase leading-[0.9] sm:text-7xl lg:text-[5.75rem]">{title}</h1>
+        <div aria-hidden className="flag-rule mt-6 w-20" />
+        {children ? <div className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-mute">{children}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 lg:shrink-0">{actions}</div> : null}
     </header>
   );
 }
@@ -179,7 +189,7 @@ export function Stat({
   size?: "sm" | "md" | "lg";
 }) {
   const color = { chalk: "text-chalk", brand: "text-brand-soft", gold: "text-gold", flare: "text-flare" }[tone];
-  const scale = { sm: "text-2xl", md: "text-4xl", lg: "text-6xl" }[size];
+  const scale = { sm: "text-2xl", md: "text-3xl sm:text-4xl", lg: "text-[2.6rem] sm:text-6xl" }[size];
   return (
     <div className="min-w-0">
       <dd className={`num font-bold leading-none ${scale} ${color}`}>{value}</dd>
@@ -188,20 +198,25 @@ export function Stat({
   );
 }
 
+// Square-shouldered, letter-spaced sans caps. Every size is at least 44px tall.
 const BUTTON_BASE =
-  "inline-flex select-none items-center justify-center gap-2 rounded-xl font-display font-semibold uppercase tracking-wide transition duration-150 ease-snap active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex select-none items-center justify-center gap-2 rounded-md font-sans font-extrabold uppercase tracking-[0.12em] transition duration-150 ease-snap active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45";
 
 const BUTTON_KIND = {
-  primary: "bg-brand text-white hover:bg-brand-deep",
-  ghost: "border border-line bg-turf text-chalk hover:border-white/20 hover:bg-rise",
-  quiet: "text-mute hover:bg-turf hover:text-chalk",
+  // White on red: the one primary action per view.
+  primary: "bg-chalk text-ink hover:bg-[#f3e3e4]",
+  // Polish red, for the rare accent action.
+  accent: "bg-brand text-white hover:bg-brand-deep",
+  // Dark grey: the secondary surface.
+  ghost: "border border-white/12 bg-slate text-chalk hover:border-white/30 hover:bg-[#4d4c4e]",
+  quiet: "text-mute hover:bg-white/8 hover:text-chalk",
   danger: "bg-flare text-ink hover:opacity-90",
 };
 
 const BUTTON_SIZE = {
-  sm: "h-9 px-3.5 text-base",
-  md: "h-11 px-5 text-lg",
-  lg: "h-14 px-7 text-xl",
+  sm: "h-11 px-4 text-[0.75rem]",
+  md: "h-12 px-5 text-[0.8125rem]",
+  lg: "h-14 px-7 text-[0.875rem]",
 };
 
 type ButtonLook = { kind?: keyof typeof BUTTON_KIND; size?: keyof typeof BUTTON_SIZE; className?: string };
@@ -244,7 +259,7 @@ export function Segmented<T extends string | number>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-line bg-pitch p-1">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg border border-white/10 bg-turf p-1">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -254,8 +269,8 @@ export function Segmented<T extends string | number>({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`h-9 rounded-lg px-3.5 text-sm font-medium transition duration-150 ease-snap active:scale-[0.97] ${
-              on ? "bg-rise text-brand-soft shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" : "text-mute hover:text-chalk"
+            className={`h-11 rounded-md px-4 text-sm font-bold transition duration-150 ease-snap active:scale-[0.97] ${
+              on ? "bg-chalk text-ink" : "text-mute hover:bg-white/8 hover:text-chalk"
             }`}
           >
             {o.label}
@@ -272,7 +287,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-xl border border-flare/30 bg-flare/10 px-4 py-3 text-sm text-flare">
+    <p role="alert" className="rounded-lg border border-flare/40 bg-turf px-4 py-3 text-sm font-semibold text-flare">
       {children}
     </p>
   );

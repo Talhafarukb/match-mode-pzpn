@@ -45,7 +45,7 @@ export type RewriteResponse = { story: WrappedStory; source: "ai"; createdAt: nu
 
 const SYSTEM = `You write a football fan's personal "Wrapped": a short, shareable look back at how they watched their matches.
 
-The fan uses Match Mode, which rewards watching a match without touching the phone. The data you get is everything known about them. Every number, match, player and score you mention must come from that data. If something is not in the data, leave it out; never invent a match, a scoreline or a statistic.
+The fan uses Match Mode, which rewards watching a match without touching the phone: "We reward attention, we don't compete for it." Points only ever go up. Picking up the phone pauses the clock and restarts the streak; it never costs points, so never describe anything as a penalty, a cost or points lost. The data you get is everything known about them. Every number, match, player and score you mention must come from that data. If something is not in the data, leave it out; never invent a match, a scoreline or a statistic.
 
 Write to the fan as "you". The voice is a friend who also loves football: warm, specific, a little dry, never gushing. Plain words, British football vocabulary (match, pitch, stoppage time). Keep every field short enough to read on one phone screen.`;
 
@@ -73,14 +73,16 @@ function factsFor(summary: FanSummary) {
         competition: m.competition,
         date: m.date,
         watchedFrom: m.venue,
+        verifiedMatch: m.verified,
         points: m.score.points,
         rank: m.rank,
         fansInMatch: m.fans,
         focusedMinutes: Math.round(m.score.focusedSec / 60),
         focusPercent: m.score.focusPct,
         longestUnbrokenMinutes: Math.round(m.score.longestStretchSec / 60),
-        phonePickUps: m.score.pickups,
-        cleanPeriods: m.score.cleanPeriods,
+        phonePauses: m.score.pickups,
+        cleanHalves: m.score.cleanPeriods,
+        streakBonusPoints: m.score.streakBonus,
         favouriteMoment: m.favourite
           ? { minute: m.favourite.minuteLabel, what: m.favourite.title, scoreAfter: m.favourite.scoreAfter.join("-") }
           : null,

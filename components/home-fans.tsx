@@ -72,7 +72,7 @@ export function WhosHere() {
                   <span className="block truncate text-sm font-medium leading-tight">{f.name}</span>
                   <span className="block truncate text-xs leading-tight text-dim">{team(f.teamId).name}</span>
                 </span>
-                {f.isMe ? <span className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-brand-soft">You</span> : null}
+                {f.isMe ? <span className="shrink-0 font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em] text-brand-soft">You</span> : null}
               </li>
             ))
           : [0, 1, 2, 3].map((i) => (

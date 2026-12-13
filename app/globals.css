@@ -1,54 +1,73 @@
 @import "tailwindcss";
 
 /*
-  Match Mode design tokens. Flat colour only: no gradients, no glows, no decorative backgrounds.
+  Match Mode design tokens: the "Polska" look. Red on red, with white and grey type.
 
-  Surfaces step up from the page: ink (page) < pitch (card) < turf (inset) < rise (hover/raised).
-  Blue is the brand and the one primary thing per view:
-    - `brand` for fills (buttons, bars, the focus track), always with white text on top.
-    - `brand-soft` for blue text and thin lines on dark surfaces (it has the contrast `brand` lacks).
-  Gold is for podiums and prizes. Flare is for penalties only.
+  Surfaces (token names are kept from the first design so every screen picks them up):
+    ink    #7f1416  deep burgundy, the page itself. Also the text colour on white and gold fills.
+    pitch  #4c1414  dark crimson, cards and deeper sections.
+    turf   #3a0e0f  the deepest red, insets inside a card (fields, wells, tracks).
+    rise   #5e1618  raised or hovered surfaces.
+    slate  #414042  dark grey, secondary surfaces (secondary buttons, segmented controls).
+
+  Type: chalk (white) for primary text, mute and dim for supporting text on every red. The brand grey
+  #939598 (`steel`) only reaches 4.5:1 on pitch and turf, so it is used for text on cards only.
+
+  Accent: `brand` (#dc143c, Polish red) is a fill with white text on top, used sparingly: live states,
+  progress, the active nav marker. `brand-soft` is its light tint for accent text on red.
+  The primary button is white with burgundy text: the highest-contrast thing on any page.
+  Gold is for podiums and prizes. Flare (amber) is for penalties and errors.
+  Flat colour only: depth comes from shades of red, not gradients or glows.
 */
 @theme inline {
-  --color-ink: #06080d;
-  --color-pitch: #0c1018;
-  --color-turf: #131826;
-  --color-rise: #1b2234;
-  --color-edge: #262f45;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-chalk: #f3f5f9;
-  --color-mute: #9ba5b9;
-  --color-dim: #68728a;
-  --color-brand: #2f6bff;
-  --color-brand-deep: #1f55e0;
-  --color-brand-soft: #86a8ff;
-  --color-flare: #ff6a4d;
-  --color-gold: #ffc845;
+  --color-ink: #7f1416;
+  --color-pitch: #4c1414;
+  --color-turf: #3a0e0f;
+  --color-rise: #5e1618;
+  --color-slate: #414042;
+  --color-edge: rgb(255 255 255 / 0.2);
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-chalk: #ffffff;
+  --color-mute: #e6d6d7;
+  --color-dim: #cdb8b9;
+  --color-steel: #939598;
+  --color-brand: #dc143c;
+  --color-brand-deep: #b50f31;
+  --color-brand-soft: #ffc9cf;
+  --color-flare: #ffb04d;
+  --color-gold: #f5c451;
 
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-display: var(--font-barlow), var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Wrapped only: the retro matchday-programme palette. */
+  --color-paper: #f3ece0;
+  --color-coal: #1a1a1a;
+  --color-oldgold: #d4a72c;
 
-  --radius-card: 1.25rem;
-  --radius-inset: 0.875rem;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+  --font-display: var(--font-serif), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-nunito), system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --radius-inset: 0.625rem;
 
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-pop: 0 24px 60px -20px rgb(30 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 html {
-  background: #06080d;
+  background: #7f1416;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 body {
-  color: #f3f5f9;
-  background: #06080d;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-size: 15px;
-  line-height: 1.55;
+  color: #ffffff;
+  /* Transparent on purpose: the fixed backdrop (z-index -10) paints between the page colour on html and the content. */
+  background: transparent;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.6;
 }
 
 h1,
@@ -62,12 +81,13 @@ p {
 }
 
 ::selection {
-  background: rgb(47 107 255 / 0.45);
+  background: rgb(255 255 255 / 0.3);
 }
 
+/* White ring with a burgundy gap: visible on every red, on white buttons and on gold. */
 :focus-visible {
-  outline: 2px solid #86a8ff;
-  outline-offset: 2px;
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 button,
@@ -88,35 +108,36 @@ button:not(:disabled),
 @layer components {
   /* Small all-caps label above a heading or a number. */
   .eyebrow {
-    font-family: var(--font-geist-mono), ui-monospace, monospace;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.14em;
+    font-family: var(--font-nunito), system-ui, sans-serif;
+    font-size: 0.71875rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: #9ba5b9;
+    color: #e6d6d7;
   }
 
-  /* Headings and every numeral that matters. */
+  /* Headings: an elegant, oversized serif. Sentence case by default; page titles add `uppercase`. */
   .display {
-    font-family: var(--font-barlow), system-ui, sans-serif;
-    font-weight: 700;
-    text-transform: uppercase;
-    line-height: 0.95;
-    letter-spacing: 0.005em;
+    font-family: var(--font-serif), Georgia, serif;
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.005em;
   }
 
-  /* Numbers that change must not shift the layout. */
+  /* Numbers that change must not shift the layout: the sans in tabular figures, heavy. */
   .num {
-    font-family: var(--font-barlow), system-ui, sans-serif;
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
+    font-family: var(--font-nunito), system-ui, sans-serif;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum", "lnum";
+    letter-spacing: -0.01em;
   }
 
-  /* The standard surface: one flat colour and a hairline. */
+  /* The standard surface: dark crimson with a hairline. */
   .card {
-    border-radius: 1.25rem;
-    border: 1px solid rgb(255 255 255 / 0.08);
-    background: #0c1018;
+    border-radius: 1rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: #4c1414;
   }
 
   .card-interactive {
@@ -127,8 +148,8 @@ button:not(:disabled),
   }
 
   .card-interactive:hover {
-    border-color: rgb(255 255 255 / 0.2);
-    background: #131826;
+    border-color: rgb(255 255 255 / 0.28);
+    background: #5e1618;
   }
 
   .card-interactive:active {
@@ -138,8 +159,19 @@ button:not(:disabled),
   /* Loading placeholder: same size as the content it stands in for, so nothing jumps. */
   .skeleton {
     border-radius: 0.5rem;
-    background: #131826;
+    background: #4c1414;
     animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  /* White over red: the national rule under page titles and the header. */
+  .flag-rule {
+    height: 6px;
+    background: linear-gradient(#ffffff 0 50%, #dc143c 50% 100%);
+  }
+
+  /* Layered horizontal bands, tonal red on red, for hero sections. Hard stops only. */
+  .bands {
+    background-image: repeating-linear-gradient(180deg, rgb(58 14 15 / 0.45) 0 2px, transparent 2px 14px);
   }
 }
 
@@ -245,6 +277,10 @@ button:not(:disabled),
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .rise,
   .fade,
   .pop,
@@ -258,5 +294,45 @@ button:not(:disabled),
   .card-interactive:active {
     transition: none;
     transform: none;
+  }
+}
+
+/* --- Accessibility settings (saved per fan, applied on <html>) ---------------------- */
+
+/* Large text: everything sized in rem grows by a quarter. */
+html.large-text {
+  font-size: 125%;
+}
+
+/* Calm mode: no motion of any kind, and softer colours. A filter on the root element does not
+   disturb fixed-position elements (the header, the bottom bar, the Match Mode screen). */
+html.calm {
+  filter: saturate(0.55) brightness(0.96);
+  scroll-behavior: auto;
+}
+html.calm *,
+html.calm *::before,
+html.calm *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Visual goal alert: the scorer's colours flash a few times. Static (no flash) under reduced motion or calm mode. */
+@keyframes goal-flash {
+  0%, 100% { background: var(--flash-a); }
+  50% { background: var(--flash-b); }
+}
+.goal-flash {
+  animation: goal-flash 420ms steps(1, end) 5;
+  background: var(--flash-a);
+}
+@media (prefers-reduced-motion: reduce) {
+  .goal-flash { animation: none; }
+}
+
+/* Large text on a narrow phone: the header keeps the crest and drops the wordmark, so nothing overflows. */
+@media (max-width: 519px) {
+  html.large-text header .logo-word {
+    display: none;
   }
 }
