@@ -61,7 +61,7 @@ function Side({ teamId, size }: { teamId: string; size: number }) {
   return (
     <div className="flex min-w-0 flex-col items-center gap-3 text-center">
       <TeamBadge teamId={teamId} size={size} />
-      <span className="display block w-full truncate text-xl lg:text-2xl" title={t.name}>
+      <span lang="pl" className="display line-clamp-2 block w-full text-base leading-tight [overflow-wrap:anywhere] [hyphens:auto] sm:text-xl lg:text-2xl" title={t.name}>
         {t.name}
       </span>
     </div>
@@ -110,9 +110,9 @@ export function Scoreboard({
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 lg:gap-8">
-        <Side teamId={home.id} size={big ? 104 : 88} />
+        <Side teamId={home.id} size={big ? 104 : 72} />
         <div className="text-center" aria-hidden>
-          <div className={`num flex items-center justify-center font-bold leading-[0.85] ${big ? "text-[8.5rem]" : "text-[5.5rem] lg:text-[7.5rem]"}`}>
+          <div className={`num flex items-center justify-center font-bold leading-[0.85] ${big ? "text-[8.5rem]" : "text-[4.25rem] sm:text-[5.5rem] lg:text-[7.5rem]"}`}>
             <span key={`h${state.score[0]}`} className="pop inline-block min-w-[0.6em]">
               {state.score[0]}
             </span>
@@ -123,7 +123,7 @@ export function Scoreboard({
           </div>
           <div className="num mt-3 text-2xl font-semibold tracking-wide text-chalk/85 lg:text-3xl">{display}</div>
         </div>
-        <Side teamId={away.id} size={big ? 104 : 88} />
+        <Side teamId={away.id} size={big ? 104 : 72} />
       </div>
 
       {footer ? <div className="mt-8">{footer}</div> : null}

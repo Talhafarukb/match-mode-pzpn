@@ -167,7 +167,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="display text-[3.4rem] uppercase leading-[0.9] sm:text-7xl lg:text-[5.75rem]">{title}</h1>
+        <h1 className="display text-[2.7rem] uppercase leading-[0.9] sm:text-7xl lg:text-[5.75rem]">{title}</h1>
         <div aria-hidden className="flag-rule mt-6 w-20" />
         {children ? <div className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-mute">{children}</div> : null}
       </div>

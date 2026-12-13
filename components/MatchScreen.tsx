@@ -649,8 +649,6 @@ export default function MatchScreen({ params }: { params: Promise<{ id: string }
                 onPoll={answerPoll}
               />
             )}
-            <AccessibleMatchday venue={state.match.venue} />
-            <ChantsPanel homeId={state.match.homeId} />
           </div>
 
           <aside className="flex min-w-0 flex-col gap-6" aria-label={idle ? "Lobby" : "Live ranking"}>
@@ -680,6 +678,11 @@ export default function MatchScreen({ params }: { params: Promise<{ id: string }
               onResetAll={resetAll}
             />
           </aside>
+        </div>
+        {/* After the lobby and the ranking, so on a phone the match itself comes first. */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <AccessibleMatchday venue={state.match.venue} />
+          <ChantsPanel homeId={state.match.homeId} />
         </div>
       </Shell>
 
@@ -807,7 +810,7 @@ function FocusView({
             ? "Kick-off in a moment. Any touch, click or key pauses Match Mode."
             : "Any touch, click or key pauses Match Mode and starts your streak again. Nothing is ever taken away.";
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-8 py-8 lg:px-12">
+    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
       <header className="flex items-center justify-between gap-6">
         <span className="flex items-center gap-3">
           <span className="relative grid h-5 w-5 place-items-center" aria-hidden>
@@ -832,29 +835,29 @@ function FocusView({
       <div className="flex flex-1 flex-col justify-center gap-10 py-10">
         <div className="text-center">
           <p className="eyebrow">{clock.label}</p>
-          <p className="num mt-2 text-[clamp(6rem,17vh,11rem)] font-bold leading-[0.85] tracking-tight">{clock.display}</p>
+          <p className="num mt-2 text-[min(17vh,22vw,11rem)] font-bold leading-[0.85] tracking-tight">{clock.display}</p>
         </div>
 
         <dl className="grid grid-cols-3 divide-x divide-line border-y border-line">
-          <div className="px-6 py-6 text-center">
+          <div className="px-2 py-5 text-center sm:px-6 sm:py-6">
             <dd>
-              <AnimatedNumber value={score?.points ?? 0} duration={400} className="text-6xl font-bold leading-none text-brand-soft" />
+              <AnimatedNumber value={score?.points ?? 0} duration={400} className="text-4xl font-bold leading-none text-brand-soft sm:text-6xl" />
             </dd>
             <dt className="eyebrow mt-2">Points</dt>
           </div>
-          <div className="px-6 py-6 text-center" aria-label={`Streak ${streakMin} minutes, ${rate} points a minute`}>
-            <dd className="num text-6xl font-bold leading-none">
+          <div className="px-2 py-5 text-center sm:px-6 sm:py-6" aria-label={`Streak ${streakMin} minutes, ${rate} points a minute`}>
+            <dd className="num text-4xl font-bold leading-none sm:text-6xl">
               {streakMin}
-              <span className="ml-1 text-2xl text-mute">min</span>
+              <span className="ml-1 text-lg text-mute sm:text-2xl">min</span>
             </dd>
             <dt className="eyebrow mt-2">
               Streak · <span className={rate > POINTS.perMinute ? "text-gold" : ""}>{rate} pts/min</span>
             </dt>
           </div>
-          <div className="px-6 py-6 text-center">
-            <dd className="text-6xl font-bold leading-none">
+          <div className="px-2 py-5 text-center sm:px-6 sm:py-6">
+            <dd className="text-4xl font-bold leading-none sm:text-6xl">
               <AnimatedNumber value={me?.rank ?? 0} duration={400} format={(n) => `#${Math.round(n)}`} />
-              <span className="num ml-2 text-2xl text-mute">of {state.board?.total ?? "–"}</span>
+              <span className="num ml-1 text-lg text-mute sm:ml-2 sm:text-2xl">/{state.board?.total ?? "–"}</span>
             </dd>
             <dt className="eyebrow mt-2">Live rank</dt>
           </div>
@@ -952,7 +955,7 @@ function VenuePicker({ value, onChange, disabled = false }: { value: Venue; onCh
                 move(i, -1);
               }
             }}
-            className={`flex min-h-20 items-center gap-4 rounded-inset border px-5 text-left transition duration-150 ease-snap active:scale-[0.98] disabled:pointer-events-none ${
+            className={`flex min-h-16 items-center gap-4 rounded-inset border px-4 py-2 text-left transition duration-150 ease-snap active:scale-[0.98] disabled:pointer-events-none sm:min-h-20 sm:px-5 ${
               on ? "border-brand-soft bg-brand/[0.08]" : "border-line bg-turf hover:border-white/20 hover:bg-rise"
             }`}
           >
@@ -960,7 +963,7 @@ function VenuePicker({ value, onChange, disabled = false }: { value: Venue; onCh
               {on ? <span className="h-2 w-2 rounded-full bg-brand-soft" /> : null}
             </span>
             <span className="min-w-0">
-              <span className="display block text-2xl">{o.title}</span>
+              <span className="display block text-xl sm:text-2xl">{o.title}</span>
               <span id={`venue-${o.v}-detail`} className="block text-sm text-mute">
                 {o.detail}
               </span>
@@ -1006,19 +1009,22 @@ function RulesStrip() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <p className="eyebrow text-brand-soft">{TAGLINE}</p>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5" aria-label={RULES_LINE}>
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-5 sm:gap-x-6" aria-label={RULES_LINE}>
         {items.map(([v, k]) => (
           <div key={k}>
-            <dd className="num text-2xl font-bold leading-none">{v}</dd>
+            <dd className="num text-xl font-bold leading-none sm:text-2xl">{v}</dd>
             <dt className="mt-1 text-xs text-mute">{k}</dt>
           </div>
         ))}
       </dl>
-      <p className="max-w-2xl text-xs leading-relaxed text-dim">
-        Streak: from the 16th unbroken minute of a half +2 a minute, from the 31st +4. Pausing never costs points; it only starts
-        the streak again. Half-time poll +{POINTS.poll}. Driving Mode: {POINTS.drivingPerMinute} a minute, no bonuses.{" "}
-        {ATTENTION_NOTE}
-      </p>
+      <details className="max-w-2xl text-xs leading-relaxed text-dim">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-mute">More about points</summary>
+        <p>
+          Streak: from the 16th unbroken minute of a half +2 a minute, from the 31st +4. Pausing never costs points; it only starts
+          the streak again. Half-time poll +{POINTS.poll}. Driving Mode: {POINTS.drivingPerMinute} a minute, no bonuses.{" "}
+          {ATTENTION_NOTE}
+        </p>
+      </details>
     </div>
   );
 }
@@ -1059,7 +1065,7 @@ function LobbyPanel({
   return (
     <Card className="rise">
       <Eyebrow>Before kick-off</Eyebrow>
-      <h2 className="display mt-2 text-5xl">Where are you watching?</h2>
+      <h2 className="display mt-2 text-4xl sm:text-5xl">Where are you watching?</h2>
       <p className="mt-3 max-w-xl text-mute">
         Join the lobby and Match Mode starts on your phone by itself at kick-off, at the same moment as everyone else in.
       </p>
@@ -1068,10 +1074,6 @@ function LobbyPanel({
       </div>
       <AudioToggle audio={audio} setAudio={setAudio} mode={mine?.venue ?? venue} />
       <CheckinHint state={state} venue={mine?.venue ?? venue} />
-
-      <div className="mt-6 border-t border-line pt-6">
-        <RulesStrip />
-      </div>
 
       <div className="mt-6 flex min-h-14 flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
         {mine ? (
@@ -1096,6 +1098,10 @@ function LobbyPanel({
             </Button>
           </>
         )}
+      </div>
+
+      <div className="mt-6 border-t border-line pt-6">
+        <RulesStrip />
       </div>
     </Card>
   );
@@ -1254,7 +1260,7 @@ function JoinPanel({ state, clock, busy, venue, setVenue, audio, setAudio, onPut
       <Eyebrow>
         {clock.phase === "pre" ? `Kick-off in ${clock.display.replace("-", "")}` : `Match under way · ${clock.display}`}
       </Eyebrow>
-      <h2 className="display mt-2 text-5xl">Where are you watching?</h2>
+      <h2 className="display mt-2 text-4xl sm:text-5xl">Where are you watching?</h2>
       <p className="mt-3 max-w-xl text-mute">You can still join. Points count from the moment you put your phone down.</p>
       <div className="mt-6">
         <VenuePicker value={venue} onChange={setVenue} />
@@ -1275,7 +1281,7 @@ function JoinPanel({ state, clock, busy, venue, setVenue, audio, setAudio, onPut
 function MyStats({ me, score }: { me: Me; score: Score | null }) {
   const s = score ?? me.score;
   return (
-    <dl className="grid grid-cols-4 gap-4">
+    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <Stat label="Points" value={<AnimatedNumber value={s.points} duration={400} />} />
       <Stat label="Focus" value={`${s.focusPct}%`} />
       <Stat label="Pauses" value={s.pickups} />
@@ -1291,7 +1297,7 @@ function PausedPanel({ clock, me, score, notice, busy, onPutDown }: StageProps &
   return (
     <Card key={notice?.at ?? "paused"} className="rise">
       <Eyebrow>Match Mode paused</Eyebrow>
-      <h2 className="display mt-2 text-5xl">{phone ? "Welcome back" : inPlay ? "Your streak starts again" : "Your phone is not down"}</h2>
+      <h2 className="display mt-2 text-4xl sm:text-5xl">{phone ? "Welcome back" : inPlay ? "Your streak starts again" : "Your phone is not down"}</h2>
       <p className="mt-3 max-w-lg text-mute">
         {inPlay
           ? `Nothing is lost: your points are all still there. The clock is paused, and your streak starts again from zero when you ${phone ? "come back to the match" : "put your phone down"}.`
@@ -1320,7 +1326,7 @@ function BreakPanel({ state, clock, me, score, busy, youtubeId, onPutDown, onPol
         <div className="flex flex-wrap items-end justify-between gap-6 lg:flex-nowrap">
           <div className="min-w-0 max-w-lg flex-1">
             <Eyebrow>{clock.label}</Eyebrow>
-            <h2 className="display mt-2 text-5xl">Your phone is free</h2>
+            <h2 className="display mt-2 text-4xl sm:text-5xl">Your phone is free</h2>
             <p className="mt-3 text-mute">
               Take a breather.{" "}
               {held ? (
@@ -1364,7 +1370,7 @@ function FullTime({ state, me, pick, setPick, busy, youtubeId, onLock, onQuiz }:
         <Card className="rise">
           {/* A match played under the earlier rules keeps their favourite-moment bonus (50). */}
           <Eyebrow>Favourite moment · +{me?.score.version === 1 ? 50 : POINTS.favourite} points</Eyebrow>
-          <h2 className="display mt-2 text-5xl">What was your favourite moment?</h2>
+          <h2 className="display mt-2 text-4xl sm:text-5xl">What was your favourite moment?</h2>
           <p className="mt-3 text-mute">Your answer goes into your Wrapped. Watch a clip if you need a reminder.</p>
           <div className="mt-6">
             <MomentGrid events={state.events} youtubeId={youtubeId} selected={pick} onSelect={setPick} label="Your favourite moment" namesOnly />

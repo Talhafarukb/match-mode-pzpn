@@ -89,8 +89,8 @@ function crowd(m: MatchCard): string {
 function Fixture({ m, size }: { m: MatchCard; size: "lg" | "md" }) {
   const showScore = m.phase !== "idle";
   const winner = m.phase === "full_time" ? (m.score[0] > m.score[1] ? 0 : m.score[1] > m.score[0] ? 1 : -1) : -1;
-  const badge = size === "lg" ? 48 : 32;
-  const nameCls = size === "lg" ? "text-4xl lg:text-5xl" : "text-2xl";
+  const badge = size === "lg" ? 40 : 32;
+  const nameCls = size === "lg" ? "text-[1.7rem] sm:text-4xl lg:text-5xl" : "text-2xl";
   return (
     <div className={size === "lg" ? "space-y-3" : "space-y-2"}>
       {[m.homeId, m.awayId].map((id, i) => (
